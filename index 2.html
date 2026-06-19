@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ตรวจสลากกินแบ่งรัฐบาล</title>
+<script src="https://unpkg.com/html5-qrcode"></script>
+<style>
+body{font-family:sans-serif;background:#f4f7fb;margin:0;padding:20px}
+.box{max-width:500px;margin:auto;background:white;padding:20px;border-radius:18px}
+h2{text-align:center}
+input,button{width:100%;padding:14px;margin:8px 0;font-size:18px;border-radius:10px}
+button{background:#0066cc;color:white;border:0}
+#reader{margin-top:10px}
+#result{background:#eee;padding:15px;border-radius:12px;margin-top:15px}
+</style>
+</head>
+<body>
+<div class="box">
+<h2>ตรวจสลากกินแบ่งรัฐบาล</h2>
+<input id="period" type="date">
+<input id="lotto" maxlength="6" placeholder="กรอกเลขสลาก 6 หลัก">
+<button onclick="checkLotto()">ตรวจสลาก</button>
+<button onclick="scan()">สแกน QR / Barcode</button>
+<div id="reader"></div>
+<div id="result">ผลจะแสดงตรงนี้</div>
+</div>
+<script>
+let scanner;
+let d=new Date(); d.setDate(d.getDate()>=16?16:1);
+document.getElementById("period").value=d.toISOString().slice(0,10);
+function findNumber(t){let m=String(t).match(/\d{6}/);return m?m[0]:"";}
+async function checkLotto(){
+ let num=lotto.value.trim(),period=period.value;
+ if(!/^\d{6}$/.test(num)){result.innerHTML="กรุณากรอกเลข 6 หลัก";return;}
+ result.innerHTML="กำลังตรวจ...";
+ try{
+  let r=await fetch("https://www.glo.or.th/api/checking/getcheckLotteryResult",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({number:[{lottery_num:num}],period_date:period})});
+  let j=await r.json();
+  result.innerHTML="<pre>"+JSON.stringify(j,null,2)+"</pre>";
+ }catch(e){result.innerHTML="เชื่อมต่อ API ไม่สำเร็จ";}
+}
+function scan(){
+ scanner=new Html5Qrcode("reader");
+ scanner.start({facingMode:"environment"},{fps:10,qrbox:250},t=>{let n=findNumber(t);if(n){lotto.value=n;scanner.stop();checkLotto();}});
+}
+</script>
+</body>
+</html>
